@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Exam End Time Calculator</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 2rem;
+    max-width: 650px;
+  }
+  label {
+    display: block;
+    margin-top: .8rem;
+  }
+  input {
+    width: 100%;
+    padding: .5rem;
+    margin-top: .3rem;
+    font-size: 1rem;
+  }
+  fieldset {
+    margin-top: 1rem;
+    padding: .8rem;
+  }
+  button {
+    margin-top: 1rem;
+    padding: .7rem;
+    font-size: 1rem;
+  }
+  #output {
+    margin-top: 1.2rem;
+    font-size: 1.1rem;
+    font-weight: bold;
+    white-space: pre-line;
+  }
+  #proctorNote {
+    margin-top: 1.2rem;
+    padding: .8rem;
+    background: #f5f5f5;
+    border: 1px solid #ccc;
+    white-space: pre-line;
+    font-size: .95rem;
+  }
+</style>
+</head>
+<body>
+
+<h2>Exam End Time Calculator</h2>
+
+<label for="startTime">Student Start Time (hh:mm AM/PM):</label>
+<input type="text" id="startTime" placeholder="e.g., 9:05 AM">
+
+<label for="examLength">Exam Length (minutes):</label>
+<input type="number" id="examLength" placeholder="e.g., 120">
+
+<label for="extraMinutes">Extra Time / Breaks (minutes):</label>
+<input type="number" id="extraMinutes" placeholder="e.g., 30">
+
+<label for="lateMinutes">Late Arrival (minutes):</label>
+<input type="number" id="lateMinutes" placeholder="e.g., 10">
+
+<fieldset>
+  <legend>Late Arrival Policy</legend>
+  <label>
+    <input type="radio" name="latePolicy" value="counts" checked>
+    Late time counts toward exam
+  </label>
+  <label>
+    <input type="radio" name="latePolicy" value="doesNotCount">
+    Late time does NOT count toward exam
+  </label>
+</fieldset>
+
+<button onclick="calculateEndTime()">Calculate</button>
+
+<div id="output"></div>
+
+<h3>Auto-Generated Proctor Note</h3>
+<div id="proctorNote"></div>
+
+<script>
+function calculateEndTime() {
+  let startInput = document.getElementById("startTime").value.trim();
+  let examLength = parseInt(document.getElementById("examLength").value, 10);
+  let extraMinutes = parseInt(document.getElementById("extraMinutes").value, 10) || 0;
+  let lateMinutes = parseInt(document.getElementById("lateMinutes").value, 10) || 0;
+  let latePolicy = document.querySelector('input[name="latePolicy"]:checked').value;
+
+  if (!startInput || isNaN(examLength)) {
+    document.getElementById("output").innerText =
+      "Please enter a valid start time and exam length.";
+    document.getElementById("proctorNote").innerText = "";
+    return;
+  }
+
+  let timeParts = startInput.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+  if (!timeParts) {
+    document.getElementById("output").innerText =
+      "Start time format invalid. Use hh:mm AM/PM.";
+    document.getElementById("proctorNote").innerText = "";
+    return;
+  }
+
+  let hour = parseInt(timeParts[1], 10);
+  let minute = parseInt(timeParts[2], 10);
+  let period = timeParts[3].toUpperCase();
+
+  if (period === "PM" && hour !== 12) hour += 12;
+  if (period === "AM" && hour === 12) hour = 0;
+
+  let startMinutes = hour * 60 + minute;
+
+  let totalAllowedMinutes = examLength + extraMinutes;
+  if (latePolicy === "counts") {
+    totalAllowedMinutes -= lateMinutes;
+  }
+  if (totalAllowedMinutes < 0) totalAllowedMinutes = 0;
+
+  let endMinutesTotal = startMinutes + totalAllowedMinutes;
+
+  let endHour = Math.floor(endMinutesTotal / 60) % 24;
+  let endMinute = endMinutesTotal % 60;
+  let endPeriod = endHour >= 12 ? "PM" : "AM";
+
+  if (endHour > 12) endHour -= 12;
+  if (endHour === 0) endHour = 12;
+
+  let formattedMinute = endMinute < 10 ? "0" + endMinute : endMinute;
+  let endTimeStr = endHour + ":" + formattedMinute + " " + endPeriod;
+
+  document.getElementById("output").innerText =
+    "End Time: " + endTimeStr +
+    "\nTotal Time Allowed: " + totalAllowedMinutes + " minutes";
+
+  let note = "Student began exam at " + startInput + ".\n";
+  note += "Approved exam length: " + examLength + " minutes.\n";
+
+  if (extraMinutes > 0) {
+    note += "Additional time/breaks: " + extraMinutes + " minutes.\n";
+  }
+
+  if (lateMinutes > 0) {
+    note += "Student arrived " + lateMinutes + " minutes late. ";
+    note += latePolicy === "counts"
+      ? "Late time counted toward exam time.\n"
+      : "Late time did not count toward exam time.\n";
+  }
+
+  note += "Calculated end time: " + endTimeStr + ".";
+
+  document.getElementById("proctorNote").innerText = note;
+}
+</script>
+
+</body>
+</html>
